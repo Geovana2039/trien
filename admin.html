@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Área do criador</title>
+<style>
+  :root{--radius:16px;--bg:#fbf7f2;--card:#fff;--ink:#2b2523;--muted:#7a6f6a;--brand:#d9485f;--brand-dark:#b5364b;--accent:#f3c64f;--line:#eadfd6;--ok:#2f8f5b;--bad:#c0392b}
+  :root{color-scheme:light !important}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+  header{background:var(--brand);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  header h1{margin:0;font-size:1.25rem}
+  header a{color:#fff;font-size:.9rem}
+  main{max-width:900px;margin:0 auto;padding:20px 16px 80px}
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:0 4px 14px rgba(60,30,20,.06);padding:16px;margin-bottom:14px}
+  label{display:flex;flex-direction:column;gap:3px;font-size:.82rem;color:var(--muted)}
+  input,select,textarea{font:inherit;font-size:.95rem;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%}
+  textarea{resize:vertical;min-height:56px}
+  .btn{border:0;background:var(--brand);color:#fff;padding:10px 14px;border-radius:12px;font:inherit;font-weight:600;cursor:pointer}
+  .btn:hover{background:var(--brand-dark)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  .btn.bad{background:#fff;color:var(--bad);border:1px solid #f0c9c4}
+  .btn.small{padding:6px 10px;font-size:.85rem}
+  .btn:disabled{opacity:.55;cursor:wait}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+  @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}.prod{flex-wrap:wrap}.prod .actions{width:100%}.prod .actions .btn{flex:1}}
+  .prod{display:flex;gap:12px;align-items:center}
+  .prod .em{font-size:2rem;width:52px;height:52px;border-radius:12px;background:#fff3d6;display:grid;place-items:center;flex:none;overflow:hidden}
+  .prod .em img{width:100%;height:100%;object-fit:cover}
+  .prod .info{flex:1;min-width:0}
+  .prod .info b{display:block}
+  .prod .info span{font-size:.85rem;color:var(--muted)}
+  .tag{display:inline-block;white-space:nowrap;font-size:.75rem;padding:2px 8px;border-radius:99px;background:#e8f5ee;color:var(--ok);margin-left:6px}
+  .tag.off{background:#f6e3e1;color:var(--bad)}
+  .actions{display:flex;gap:6px;flex-wrap:wrap}
+  .optrow{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;align-items:end;margin-bottom:8px}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  .toolbar input{flex:1;min-width:180px}
+  .msg{padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:.92rem}
+  .msg.ok{background:#e8f5ee;color:var(--ok)}
+  .msg.err{background:#f6e3e1;color:var(--bad)}
+  .note{font-size:.82rem;color:var(--muted)}
+  .hidden{display:none!important}
+  .check{flex-direction:row;align-items:center;gap:8px;font-size:.92rem;color:var(--ink)}
+  .check input{width:auto}
+  dialog{border:0;border-radius:16px;padding:0;width:min(640px,96vw);max-height:92vh}
+  dialog::backdrop{background:rgba(30,20,15,.45)}
+  dialog form{padding:18px;display:flex;flex-direction:column;gap:10px}
+  dialog h2{margin:0 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🛠️ Área do criador</h1>
+  <div><a href="index.html">Ver a loja</a> <span id="logoutWrap" class="hidden"> · <a href="#" id="logout">Sair</a></span></div>
+</header>
+
+<main>
+  <div id="msg" class="msg hidden"></div>
+
+  <!-- LOGIN -->
+  <section id="loginBox" class="card" style="max-width:420px;margin:40px auto">
+    <h2 style="margin-top:0">Entrar</h2>
+    <p class="note">Só quem tem a senha da loja consegue mudar os produtos.</p>
+    <form id="loginForm" style="display:flex;flex-direction:column;gap:10px">
+      <label>Senha<input type="password" id="senha" required autocomplete="current-password"></label>
+      <button class="btn" id="loginBtn">Entrar</button>
+    </form>
+  </section>
+
+  <!-- PAINEL -->
+  <section id="painel" class="hidden">
+    <div class="toolbar">
+      <input id="busca" placeholder="Buscar produto...">
+      <button class="btn" id="novoBtn" type="button">+ Novo produto</button>
+      <button class="btn ghost" id="recarregar" type="button">Atualizar</button>
+    </div>
+    <p class="note">Mudou algo? A loja mostra a mudança em poucos segundos. Produto “Escondido” fica guardado, mas não aparece na loja.</p>
+    <div id="lista"></div>
+  </section>
+</main>
+
+<!-- FORMULÁRIO DO PRODUTO -->
+<dialog id="dlg">
+  <form id="prodForm" method="dialog">
+    <h2 id="dlgTitulo">Novo produto</h2>
+    <input type="hidden" name="id">
+    <div class="grid3">
+      <label>Nome<input name="nome" required maxlength="80"></label>
+      <label>Preço (R$)<input name="preco" required inputmode="decimal" placeholder="34,90"></label>
+      <label>Emoji<input name="emoji" maxlength="4" placeholder="🎁"></label>
+    </div>
+    <div class="grid2">
+      <label>Categoria<input name="cat" list="cats" maxlength="40" placeholder="Ex.: Roupas"></label>
+      <label>Ordem na loja (1 = primeiro)<input name="ordem" type="number" min="0" step="1"></label>
+    </div>
+    <datalist id="cats"></datalist>
+    <label>Descrição<textarea name="desc" maxlength="300"></textarea></label>
+    <label>Foto (link da imagem, opcional)<input name="foto" type="url" placeholder="https://..."></label>
+    <div>
+      <div class="note" style="margin-bottom:6px"><b>Opções</b> (ex.: Tamanho → P, M, G). O cliente escolhe uma de cada.</div>
+      <div id="opts"></div>
+      <button type="button" class="btn ghost small" id="addOpt">+ Adicionar opção</button>
+    </div>
+    <label class="check"><input type="checkbox" name="ativo" checked> Mostrar na loja</label>
+    <div class="actions" style="justify-content:flex-end">
+      <button type="button" class="btn ghost" id="cancelar">Cancelar</button>
+      <button type="submit" class="btn" id="salvarBtn" value="ok">Salvar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script>
+function aplicarMarca(){
+  const m = CONFIG.marca || {}, r = document.documentElement.style;
+  if(m.corPrincipal){ r.setProperty("--brand", m.corPrincipal); r.setProperty("--brand-dark", `color-mix(in srgb, ${m.corPrincipal} 82%, black)`); }
+  if(m.corDestaque) r.setProperty("--accent", m.corDestaque);
+  if(m.corFundo) r.setProperty("--bg", m.corFundo);
+  if(m.corTexto) r.setProperty("--ink", m.corTexto);
+  if(m.cantos!==undefined && m.cantos!=="") r.setProperty("--radius", Number(m.cantos)+"px");
+  if(m.fonte){
+    const l=document.createElement("link"); l.rel="stylesheet";
+    l.href="https://fonts.googleapis.com/css2?family="+encodeURIComponent(m.fonte)+":wght@400;600;700&display=swap";
+    document.head.appendChild(l); document.body.style.fontFamily=`"${m.fonte}", system-ui, sans-serif`;
+  }
+  const h=document.querySelector("header");
+  if(h && m.imagemCapa){ h.style.backgroundImage=`linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)), url("${m.imagemCapa}")`; h.style.backgroundSize="cover"; h.style.backgroundPosition="center"; }
+  const logo=document.getElementById("logo");
+  if(logo && m.logo){ logo.src=m.logo; logo.classList.remove("hidden"); }
+}
+aplicarMarca();
+
+const $ = s => document.querySelector(s);
+const brl = v => Number(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let senha = "";
+try { senha = sessionStorage.getItem("senhaLoja") || ""; } catch(e) {}
+let produtos = [];
+
+function aviso(texto, tipo="ok"){
+  const m=$("#msg"); m.textContent=texto; m.className="msg "+tipo;
+  clearTimeout(aviso.t); aviso.t=setTimeout(()=>m.classList.add("hidden"), tipo==="ok"?3000:7000);
+}
+
+async function api(dados){
+  if(!CONFIG.linkPlanilha) throw new Error("Coloque o linkPlanilha no arquivo config.js primeiro.");
+  const r = await fetch(CONFIG.linkPlanilha, { method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body: JSON.stringify({ ...dados, senha }) });
+  const j = await r.json();
+  if(!j.ok){
+    if(/senha/i.test(j.erro||"")) sair(false);
+    throw new Error(j.erro || "Erro desconhecido.");
+  }
+  return j;
+}
+
+function mostrarPainel(on){
+  $("#loginBox").classList.toggle("hidden", on);
+  $("#painel").classList.toggle("hidden", !on);
+  $("#logoutWrap").classList.toggle("hidden", !on);
+}
+
+function sair(limpaMsg=true){
+  senha=""; try{ sessionStorage.removeItem("senhaLoja"); }catch(e){}
+  mostrarPainel(false); if(limpaMsg) $("#msg").classList.add("hidden");
+}
+
+$("#loginForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  senha = $("#senha").value; $("#loginBtn").disabled=true;
+  try{
+    await api({acao:"login"});
+    try{ sessionStorage.setItem("senhaLoja", senha); }catch(e){}
+    $("#senha").value=""; mostrarPainel(true); await carregar();
+  }catch(err){ aviso(err.message,"err"); senha=""; }
+  $("#loginBtn").disabled=false;
+});
+$("#logout").onclick = e=>{ e.preventDefault(); sair(); };
+
+async function carregar(){
+  $("#lista").innerHTML='<p class="note">Carregando...</p>';
+  try{
+    const j = await api({acao:"listarAdmin"});
+    produtos = j.produtos; desenhar();
+  }catch(err){ $("#lista").innerHTML=""; aviso(err.message,"err"); }
+}
+$("#recarregar").onclick = carregar;
+$("#busca").oninput = desenhar;
+
+function desenhar(){
+  const q = $("#busca").value.trim().toLowerCase();
+  const lista = produtos.filter(p=>!q || (p.nome+" "+p.cat).toLowerCase().includes(q));
+  $("#cats").innerHTML = [...new Set(produtos.map(p=>p.cat))].map(c=>`<option value="${esc(c)}">`).join("");
+  if(!lista.length){ $("#lista").innerHTML='<p class="note">Nenhum produto. Toque em “+ Novo produto”.</p>'; return; }
+  $("#lista").innerHTML = lista.map(p=>`
+    <div class="card prod">
+      <div class="em">${p.foto?`<img src="${esc(p.foto)}" alt="">`:esc(p.emoji||"🎁")}</div>
+      <div class="info">
+        <b>${esc(p.nome)} <span class="tag ${p.ativo?"":"off"}">${p.ativo?"Na loja":"Escondido"}</span></b>
+        <span>${esc(p.cat)} · ${brl(p.preco)}${Object.keys(p.opcoes||{}).length?" · "+Object.keys(p.opcoes).map(esc).join(", "):""}</span>
+      </div>
+      <div class="actions">
+        <button class="btn ghost small" data-edit="${esc(p.id)}">Editar</button>
+        <button class="btn ghost small" data-toggle="${esc(p.id)}">${p.ativo?"Esconder":"Mostrar"}</button>
+        <button class="btn bad small" data-del="${esc(p.id)}">Excluir</button>
+      </div>
+    </div>`).join("");
+}
+
+$("#lista").addEventListener("click", async e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  const id = b.dataset.edit || b.dataset.toggle || b.dataset.del;
+  const p = produtos.find(x=>x.id===id); if(!p) return;
+  if(b.dataset.edit){ abrir(p); return; }
+  b.disabled = true;
+  try{
+    if(b.dataset.toggle){
+      await api({acao:"salvarProduto", produto:{...p, ativo:!p.ativo}});
+      aviso(p.ativo ? `“${p.nome}” foi escondido da loja.` : `“${p.nome}” voltou para a loja.`);
+    } else {
+      if(!confirm(`Excluir “${p.nome}” para sempre?\n\nDica: se quiser só tirar da loja por um tempo, use “Esconder”.`)){ b.disabled=false; return; }
+      await api({acao:"excluirProduto", id:p.id});
+      aviso(`“${p.nome}” foi excluído.`);
+    }
+    await carregar();
+  }catch(err){ aviso(err.message,"err"); b.disabled=false; }
+});
+
+/* ----- Formulário ----- */
+function linhaOpcao(nome="", valores=""){
+  const d=document.createElement("div"); d.className="optrow";
+  d.innerHTML=`<label>Nome da opção<input data-on value="${esc(nome)}" placeholder="Tamanho" maxlength="30"></label>
+    <label>Escolhas (separe por vírgula)<input data-ov value="${esc(valores)}" placeholder="P, M, G" maxlength="300"></label>
+    <button type="button" class="btn bad small" title="Tirar opção">✕</button>`;
+  d.querySelector("button").onclick=()=>d.remove();
+  $("#opts").appendChild(d);
+}
+$("#addOpt").onclick=()=>linhaOpcao();
+
+function abrir(p){
+  const f=$("#prodForm"); f.reset(); $("#opts").innerHTML="";
+  $("#dlgTitulo").textContent = p ? "Editar produto" : "Novo produto";
+  f.id.value = p?.id || "";
+  f.nome.value = p?.nome || ""; f.preco.value = p ? Number(p.preco).toFixed(2).replace(".",",") : "";
+  f.emoji.value = p?.emoji || ""; f.cat.value = p?.cat || ""; f.ordem.value = p?.ordem || "";
+  f.desc.value = p?.desc || ""; f.foto.value = p?.foto || ""; f.ativo.checked = p ? p.ativo : true;
+  Object.entries(p?.opcoes||{}).forEach(([k,v])=>linhaOpcao(k, v.join(", ")));
+  $("#dlg").showModal(); f.nome.focus();
+}
+$("#novoBtn").onclick=()=>abrir(null);
+$("#cancelar").onclick=()=>$("#dlg").close();
+
+$("#prodForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const f=e.target;
+  const bruto = f.preco.value.trim().replace(/[R$\s]/g,"");
+  const preco = Number(bruto.includes(",") ? bruto.replace(/\./g,"").replace(",", ".") : bruto);
+  if(!(preco>0)){ alert("Escreva um preço válido. Ex.: 34,90"); return; }
+  const opcoes={};
+  document.querySelectorAll("#opts .optrow").forEach(r=>{
+    const n=r.querySelector("[data-on]").value.trim();
+    const v=r.querySelector("[data-ov]").value.split(",").map(x=>x.trim()).filter(Boolean);
+    if(n && v.length) opcoes[n]=v;
+  });
+  const produto={ id:f.id.value, nome:f.nome.value.trim(), preco, emoji:f.emoji.value.trim(), cat:f.cat.value.trim(),
+    ordem:Number(f.ordem.value)||0, desc:f.desc.value.trim(), foto:f.foto.value.trim(), opcoes, ativo:f.ativo.checked };
+  $("#salvarBtn").disabled=true;
+  try{
+    await api({acao:"salvarProduto", produto});
+    $("#dlg").close(); aviso(`“${produto.nome}” foi salvo.`); await carregar();
+  }catch(err){ alert(err.message); }
+  $("#salvarBtn").disabled=false;
+});
+
+/* ----- Início ----- */
+if(!CONFIG.linkPlanilha) aviso("Antes de usar: coloque o link da planilha (linkPlanilha) no arquivo config.js.","err");
+if(senha){ mostrarPainel(true); carregar(); }
+</script>
+</body>
+</html>
